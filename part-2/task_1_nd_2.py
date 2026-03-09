@@ -1,5 +1,8 @@
-from bitcoinrpc.authproxy import AuthServiceProxy, JSONRPCException
+import bitcoin
+from bitcoin.rpc import RawProxy, JSONRPCError
 import time
+
+bitcoin.SelectParams("regtest")
 
 RPC_USER = "doraemon"
 RPC_PASSWORD = "123"
@@ -9,10 +12,13 @@ RPC_PORT = 18443
 print("\n" + "=" * 60)
 print("STEP 1: Connecting to Bitcoin Daemon (Regtest)")
 print("=" * 60)
-node_rpc = AuthServiceProxy(f"http://{RPC_USER}:{RPC_PASSWORD}@127.0.0.1:{RPC_PORT}")
+
+# In python-bitcoinlib, we use RawProxy and pass the service_url
+base_url = f"http://{RPC_USER}:{RPC_PASSWORD}@127.0.0.1:{RPC_PORT}"
+node_rpc = RawProxy(service_url=base_url)
 print("[+] Successfully connected to the main node.")
 
-# Wallet Setup
+# Step 2: Wallet Setup
 print("\n" + "=" * 60)
 print("STEP 2: Wallet Setup")
 print("=" * 60)
@@ -27,17 +33,19 @@ else:
         # Try to load it if it exists but isn't active
         node_rpc.loadwallet(wallet_name)
         print(f"[+] Successfully loaded existing wallet: '{wallet_name}'")
-    except JSONRPCException as e:
+    except JSONRPCError as e:
         # If it doesn't exist, create it
         try:
             node_rpc.createwallet(wallet_name)
             print(f"[+] Created new wallet: '{wallet_name}'")
-        except JSONRPCException as create_err:
+        except JSONRPCError as create_err:
             print(f"[-] CRITICAL ERROR generating wallet: {create_err}")
 
-wallet_rpc = AuthServiceProxy(
+# Create a wallet-specific RPC proxy
+wallet_url = (
     f"http://{RPC_USER}:{RPC_PASSWORD}@127.0.0.1:{RPC_PORT}/wallet/{wallet_name}"
 )
+wallet_rpc = RawProxy(service_url=wallet_url)
 
 # Address Generation
 print("\n" + "=" * 60)

@@ -36,6 +36,7 @@ Navigate to the **Part-2 folder** and install the required library:
 
 ```bash
 pip install python-bitcoinrpc
+pip install python-bitcoinlib
 ```
 
 
