@@ -70,6 +70,6 @@ Open a new terminal and navigate to the **Part-2 folder**:
 Run the Python script:
 
 ```bash
-python task_1_nd_2.py
+python all_three_tasks.py
 ```
 

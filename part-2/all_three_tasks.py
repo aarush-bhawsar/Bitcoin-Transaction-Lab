@@ -4,7 +4,7 @@ import time
 
 bitcoin.SelectParams("regtest")
 
-RPC_USER = "doraemon"
+RPC_USER = "raj"
 RPC_PASSWORD = "123"
 RPC_PORT = 18443
 
@@ -96,7 +96,8 @@ else:
     print(f"    - Amount: {amount_A} BTC")
 
     fee = 0.0001
-    send_amount = amount_A - fee
+    # ROUNDING FIX APPLIED HERE
+    send_amount = round(amount_A - fee, 8)
     print(f"\n[*] Sending {send_amount} BTC to Address B (Fee: {fee} BTC)")
 
     inputs = [{"txid": txid_A, "vout": vout_A}]
@@ -141,3 +142,79 @@ else:
         print("=" * 60 + "\n")
     else:
         print("[-] Failed to sign the transaction.")
+
+# Create Transaction B -> C
+print("\n" + "=" * 60)
+print("STEP 9: Creating Raw Transaction (Address B -> Address C)")
+print("=" * 60)
+
+# Get the UTXO for Address B
+unspent_B = wallet_rpc.listunspent(1, 9999999, [addr_B])
+
+if not unspent_B:
+    print("[-] Error: No unspent outputs found for Address B.")
+else:
+    utxo_B = unspent_B[0]
+    txid_B = utxo_B["txid"]
+    vout_B = utxo_B["vout"]
+    amount_B = float(utxo_B["amount"])
+
+    print(f"[*] Found UTXO for Address B:")
+    print(f"    - TXID  : {txid_B}")
+    print(f"    - Vout  : {vout_B}")
+    print(f"    - Amount: {amount_B} BTC")
+
+    fee_B = 0.0001
+    send_amount_B = round(amount_B - fee_B, 8)
+    print(f"\n[*] Sending {send_amount_B} BTC to Address C (Fee: {fee_B} BTC)")
+
+    # Create Raw Transaction
+    inputs_B = [{"txid": txid_B, "vout": vout_B}]
+    outputs_B = [{addr_C: send_amount_B}]
+    raw_tx_B = wallet_rpc.createrawtransaction(inputs_B, outputs_B)
+
+    # Decode the Transaction for your report analysis
+    print("\n" + "=" * 60)
+    print("STEP 10: Decoding Scripts for Address B -> C")
+    print("=" * 60)
+    decoded_tx_B = wallet_rpc.decoderawtransaction(raw_tx_B)
+    
+    # We will need the decoded information for the btcdeb validation step
+    print(f"[+] Decoded Transaction Data (Save this for your report!):")
+    for out in decoded_tx_B["vout"]:
+        print(f"[*] Output Index {out['n']}:")
+        print(f"    - ScriptPubKey (Challenge Script): {out['scriptPubKey']['asm']}")
+        print(f"    - Script Type: {out['scriptPubKey']['type']}")
+
+    # Sign the Transaction
+    print("\n" + "=" * 60)
+    print("STEP 11: Signing Transaction B -> C")
+    print("=" * 60)
+    signed_tx_B = wallet_rpc.signrawtransactionwithwallet(raw_tx_B)
+
+    if signed_tx_B["complete"]:
+        print(f"[+] Signing Successful!")
+        
+        # To analyze the unlocking script (ScriptSig / Witness data), we decode the signed tx
+        decoded_signed_tx_B = wallet_rpc.decoderawtransaction(signed_tx_B["hex"])
+        print("\n[*] Unlocking Script Data (from signed tx):")
+        for vin in decoded_signed_tx_B["vin"]:
+            if "scriptSig" in vin:
+                print(f"    - ScriptSig (asm): {vin['scriptSig'].get('asm', '')}")
+            if "txinwitness" in vin:
+                print(f"    - Witness Data: {vin['txinwitness']}")
+
+        # Broadcast the Transaction
+        print("\n" + "=" * 60)
+        print("STEP 12: Broadcasting Transaction B -> C")
+        print("=" * 60)
+        final_txid_B = wallet_rpc.sendrawtransaction(signed_tx_B["hex"])
+        print(f"[+] Successfully broadcasted transaction B -> C!")
+        print(f"[+] Final TXID: {final_txid_B}")
+
+        print("[*] Generating 1 block to confirm the transaction...")
+        wallet_rpc.generatetoaddress(1, temp_miner)
+        print("[+] Transaction confirmed! Part 2 programming tasks are complete.")
+        print("=" * 60 + "\n")
+    else:
+        print("[-] Failed to sign the B -> C transaction.")
