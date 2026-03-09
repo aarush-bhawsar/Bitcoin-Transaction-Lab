@@ -1,26 +1,23 @@
 from bitcoinrpc.authproxy import AuthServiceProxy, JSONRPCException
 import time
 
-# --- Configuration ---
-# Using the exact credentials that successfully connected
 RPC_USER = "doraemon"
 RPC_PASSWORD = "123"
 RPC_PORT = 18443
 
-# --- Step 1: Connect to the Node ---
+# Connect to the Node
 print("\n" + "=" * 60)
 print("STEP 1: Connecting to Bitcoin Daemon (Regtest)")
 print("=" * 60)
 node_rpc = AuthServiceProxy(f"http://{RPC_USER}:{RPC_PASSWORD}@127.0.0.1:{RPC_PORT}")
 print("[+] Successfully connected to the main node.")
 
-# --- Step 2: Wallet Setup ---
+# Wallet Setup
 print("\n" + "=" * 60)
 print("STEP 2: Wallet Setup")
 print("=" * 60)
 wallet_name = "part_2_wallet"
 
-# Get a list of currently loaded wallets
 loaded_wallets = node_rpc.listwallets()
 
 if wallet_name in loaded_wallets:
@@ -42,7 +39,7 @@ wallet_rpc = AuthServiceProxy(
     f"http://{RPC_USER}:{RPC_PASSWORD}@127.0.0.1:{RPC_PORT}/wallet/{wallet_name}"
 )
 
-# --- Step 3: Address Generation ---
+# Address Generation
 print("\n" + "=" * 60)
 print("STEP 3: Generating P2SH-SegWit Addresses")
 print("=" * 60)
@@ -54,7 +51,7 @@ print(f"Address A : {addr_A}")
 print(f"Address B : {addr_B}")
 print(f"Address C : {addr_C}")
 
-# --- Step 4: Funding Address A ---
+# Funding Address A
 print("\n" + "=" * 60)
 print("STEP 4: Funding Address A")
 print("=" * 60)
@@ -71,7 +68,7 @@ wallet_rpc.generatetoaddress(1, temp_miner)
 time.sleep(1)
 print("[+] Funding confirmed!")
 
-# --- Step 5: Create Transaction A -> B ---
+# Create Transaction A -> B
 print("\n" + "=" * 60)
 print("STEP 5: Creating Raw Transaction (Address A -> Address B)")
 print("=" * 60)
@@ -99,7 +96,7 @@ else:
     raw_tx = wallet_rpc.createrawtransaction(inputs, outputs)
     print(f"[+] Raw Transaction Hex Skeleton:\n{raw_tx}")
 
-    # --- Step 6: Decode the Transaction ---
+    # Decode the Transaction
     print("\n" + "=" * 60)
     print("STEP 6: Decoding Challenge Script for Address B")
     print("=" * 60)
@@ -111,7 +108,7 @@ else:
         print(f"    - ScriptPubKey (Challenge Script): {out['scriptPubKey']['asm']}")
         print(f"    - Script Type: {out['scriptPubKey']['type']}")
 
-    # --- Step 7: Sign the Transaction ---
+    # Sign the Transaction
     print("\n" + "=" * 60)
     print("STEP 7: Signing Transaction")
     print("=" * 60)
@@ -122,7 +119,7 @@ else:
         print(f"[+] Signing Successful!")
         print(f"[+] Fully Signed TX Hex:\n{signed_tx['hex']}")
 
-        # --- Step 8: Broadcast the Transaction ---
+        # Broadcast the Transaction
         print("\n" + "=" * 60)
         print("STEP 8: Broadcasting Transaction")
         print("=" * 60)
